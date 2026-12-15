@@ -5,14 +5,16 @@
 
   outputs = { self, nixpkgs, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
-      with
-        import nixpkgs { inherit system; };
-      let
-        packages = lib.attrsets.mapAttrs (_: compiler: compiler.callPackage ./. { }) haskell.packages;
-      in
+      with import nixpkgs { inherit system; };
       {
-        packages = packages // { default = packages.ghc910; };
-        devShells = lib.attrsets.mapAttrs (_: p: p.env) self.packages.${system};
+        packages =
+          lib.attrsets.mapAttrs
+            (_: compiler: compiler.callCabal2nix "" ./. { })
+            (haskell.packages // { default = haskellPackages; });
+        devShells =
+          lib.attrsets.mapAttrs
+            (_: p: p.env or p)
+            self.packages.${system};
       }
     );
 }
